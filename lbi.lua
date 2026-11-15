@@ -38,6 +38,9 @@ GetUi = function()
         end;
     end;
     getgenv().Tvk = true; getgenv().Chon = true;
+    -- rebuilt from scratch: drop the stale flags so the theme page is recreated
+    getgenv().SH_THEME_SECTION_ADDED = nil;
+    getgenv().SH_UI_CurrentTheme = nil;
     local defaultColors = { ["Border Color"] = Color3.fromRGB(131, 181, 255), ["Click Effect Color"] = Color3.fromRGB(230, 230, 230), ["Search Icon Color"] = Color3.fromRGB(255, 255, 255), ["Search Icon Highlight Color"] = Color3.fromRGB(131, 181, 255), ["GUI Text Color"] = Color3.fromRGB(230, 230, 230), [TextColorKey] = Color3.fromRGB(230, 230, 230), ["Placeholder Text Color"] = Color3.fromRGB(178, 178, 178), ["Title Text Color"] = Color3.fromRGB(131, 181, 255), ["Background 1 Color"] = Color3.fromRGB(43, 43, 43), ["Background 1 Transparency"] = 0.25, ["Background 2 Color"] = Color3.fromRGB(90, 90, 90), ["Background 3 Color"] = Color3.fromRGB(53, 53, 53), ["Background Blur Transparency"] = 0.7, ["Background Image"] = "", ["Page Selected Color"] = Color3.fromRGB(131, 181, 255), ["Section Text Color"] = Color3.fromRGB(131, 181, 255), ["Section Underline Color"] = Color3.fromRGB(131, 181, 255), ["Toggle Border Color"] = Color3.fromRGB(131, 181, 255), ["Toggle Checked Color"] = Color3.fromRGB(230, 230, 230), ["Toggle Desc Color"] = Color3.fromRGB(185, 185, 185), ["Button Color"] = Color3.fromRGB(131, 181, 255), ["Label Color"] = Color3.fromRGB(101, 152, 220), ["Dropdown Icon Color"] = Color3.fromRGB(230, 230, 230), ["Dropdown Selected Color"] = Color3.fromRGB(131, 181, 255), ["Textbox Highlight Color"] = Color3.fromRGB(131, 181, 255), ["Box Highlight Color"] = Color3.fromRGB(131, 181, 255), ["Slider Line Color"] = Color3.fromRGB(75, 75, 75), ["Slider Highlight Color"] = Color3.fromRGB(59, 82, 115), ["Tween Animation 1 Speed"] = 0.25, ["Tween Animation 2 Speed"] = 0.5, ["Tween Animation 3 Speed"] = 0.1 };
     local colorValues = { ["Border Color"] = Color3.fromRGB(40, 40, 40), ["Click Effect Color"] = Color3.fromRGB(60, 60, 60), ["Search Icon Color"] = Color3.fromRGB(200, 200, 200), ["Search Icon Highlight Color"] = Color3.fromRGB(90, 160, 255), ["GUI Text Color"] = Color3.fromRGB(220, 220, 220), [TextColorKey] = Color3.fromRGB(220, 220, 220), ["Placeholder Text Color"] = Color3.fromRGB(150, 150, 150), ["Title Text Color"] = Color3.fromRGB(90, 160, 255), ["Background Main Color"] = Color3.fromRGB(20, 20, 20), ["Background 1 Color"] = Color3.fromRGB(30, 30, 30), ["Background 1 Transparency"] = 0.25, ["Background 2 Color"] = Color3.fromRGB(45, 45, 45), ["Background 3 Color"] = Color3.fromRGB(25, 25, 25), ["Background Blur Transparency"] = 0.7, ["Background Image"] = "", ["Page Selected Color"] = Color3.fromRGB(90, 160, 255), ["Section Text Color"] = Color3.fromRGB(90, 160, 255), ["Section Underline Color"] = Color3.fromRGB(90, 160, 255), ["Toggle Border Color"] = Color3.fromRGB(90, 160, 255), ["Toggle Checked Color"] = Color3.fromRGB(220, 220, 220), ["Toggle Desc Color"] = Color3.fromRGB(180, 180, 180), ["Button Color"] = Color3.fromRGB(90, 160, 255), ["Label Color"] = Color3.fromRGB(90, 160, 255), ["Dropdown Icon Color"] = Color3.fromRGB(200, 200, 200), ["Dropdown Selected Color"] = Color3.fromRGB(90, 160, 255), ["Textbox Highlight Color"] = Color3.fromRGB(90, 160, 255), ["Box Highlight Color"] = Color3.fromRGB(90, 160, 255), ["Slider Line Color"] = Color3.fromRGB(60, 60, 60), ["Slider Highlight Color"] = Color3.fromRGB(70, 130, 200), ["Tween Animation 1 Speed"] = 0.25, ["Tween Animation 2 Speed"] = 0.5, ["Tween Animation 3 Speed"] = 0.1 };
     local colorSubscribers = {};
@@ -305,74 +308,110 @@ GetUi = function()
         end,
         __index = colorValues
     });
-    getgenv().UIColor = configValue_729; local uiTable_730 = {}; local Library = {}; getgenv().SH_UI_Backgrounds = getgenv().SH_UI_Backgrounds or {
-        { Name = "Default", Url = "" },
-        { Name = "JoJo 1", Url = "bg1.jpg" },
-        { Name = "JoJo 2", Url = "bg2.jpg" },
-    };
+    getgenv().UIColor = configValue_729; local uiTable_730 = {}; local Library = {};
     if getgenv().SH_UI_BaseURL == nil or getgenv().SH_UI_BaseURL == "" then
         getgenv().SH_UI_BaseURL = "https://raw.githubusercontent.com/AliCode14/scripts/main/";
     end;
-    getgenv().SH_UI_Themes = getgenv().SH_UI_Themes or {
+    -- Themes are pure colors now: no image, no url. Bg3 is the solid window
+    -- background, BgMain/Bg1/Bg2 are the panel layers built from the same hue.
+    getgenv().SH_UI_Themes = {
         {
-            Name = "JoJo 1",
-            Url = "bg1.jpg",
+            Name = "Yellow",
             Accent = Color3.fromRGB(247, 196, 32),
-            Accent2 = Color3.fromRGB(46, 140, 60),
-            BgMain = Color3.fromRGB(18, 16, 8),
-            Bg1 = Color3.fromRGB(30, 27, 12),
-            Bg2 = Color3.fromRGB(46, 41, 18),
-            Bg3 = Color3.fromRGB(14, 12, 6),
+            Accent2 = Color3.fromRGB(200, 140, 20),
+            BgMain = Color3.fromRGB(16, 14, 7),
+            Bg1 = Color3.fromRGB(32, 28, 14),
+            Bg2 = Color3.fromRGB(48, 42, 20),
+            Bg3 = Color3.fromRGB(20, 17, 8),
             Text = Color3.fromRGB(255, 250, 230),
             Desc = Color3.fromRGB(215, 205, 160),
             Placeholder = Color3.fromRGB(170, 160, 120),
-            Line = Color3.fromRGB(72, 64, 30),
-            Click = Color3.fromRGB(62, 54, 18),
+            Line = Color3.fromRGB(78, 68, 30),
+            Click = Color3.fromRGB(60, 52, 18),
         },
         {
-            Name = "JoJo 2",
-            Url = "bg2.jpg",
+            Name = "Pink",
             Accent = Color3.fromRGB(255, 111, 165),
-            Accent2 = Color3.fromRGB(127, 231, 224),
-            BgMain = Color3.fromRGB(22, 14, 26),
-            Bg1 = Color3.fromRGB(34, 22, 40),
-            Bg2 = Color3.fromRGB(52, 34, 60),
-            Bg3 = Color3.fromRGB(16, 10, 20),
+            Accent2 = Color3.fromRGB(180, 70, 140),
+            BgMain = Color3.fromRGB(18, 10, 16),
+            Bg1 = Color3.fromRGB(34, 20, 32),
+            Bg2 = Color3.fromRGB(50, 30, 46),
+            Bg3 = Color3.fromRGB(22, 12, 20),
             Text = Color3.fromRGB(255, 240, 250),
             Desc = Color3.fromRGB(225, 200, 225),
             Placeholder = Color3.fromRGB(180, 160, 190),
-            Line = Color3.fromRGB(70, 50, 80),
-            Click = Color3.fromRGB(60, 40, 66),
+            Line = Color3.fromRGB(76, 48, 70),
+            Click = Color3.fromRGB(58, 34, 52),
         },
         {
-            Name = "Zoro",
-            Url = "bg3.jpg",
+            Name = "Green",
             Accent = Color3.fromRGB(70, 200, 110),
             Accent2 = Color3.fromRGB(30, 120, 70),
-            BgMain = Color3.fromRGB(10, 18, 12),
+            BgMain = Color3.fromRGB(8, 14, 10),
             Bg1 = Color3.fromRGB(18, 30, 22),
             Bg2 = Color3.fromRGB(28, 46, 34),
-            Bg3 = Color3.fromRGB(8, 14, 10),
+            Bg3 = Color3.fromRGB(10, 18, 12),
             Text = Color3.fromRGB(235, 255, 240),
             Desc = Color3.fromRGB(180, 215, 190),
             Placeholder = Color3.fromRGB(140, 175, 150),
-            Line = Color3.fromRGB(40, 70, 52),
-            Click = Color3.fromRGB(30, 55, 40),
+            Line = Color3.fromRGB(40, 72, 52),
+            Click = Color3.fromRGB(28, 54, 38),
         },
         {
-            Name = "Luffy Gear 5",
-            Url = "bg4.jpg",
-            Accent = Color3.fromRGB(255, 235, 180),
-            Accent2 = Color3.fromRGB(230, 60, 60),
-            BgMain = Color3.fromRGB(20, 16, 12),
-            Bg1 = Color3.fromRGB(32, 26, 20),
-            Bg2 = Color3.fromRGB(48, 40, 30),
-            Bg3 = Color3.fromRGB(14, 11, 8),
-            Text = Color3.fromRGB(255, 250, 240),
-            Desc = Color3.fromRGB(225, 210, 190),
-            Placeholder = Color3.fromRGB(180, 165, 145),
-            Line = Color3.fromRGB(70, 58, 42),
-            Click = Color3.fromRGB(60, 48, 30),
+            Name = "White",
+            Accent = Color3.fromRGB(240, 240, 245),
+            Accent2 = Color3.fromRGB(150, 150, 160),
+            BgMain = Color3.fromRGB(18, 18, 20),
+            Bg1 = Color3.fromRGB(34, 34, 37),
+            Bg2 = Color3.fromRGB(48, 48, 52),
+            Bg3 = Color3.fromRGB(22, 22, 24),
+            Text = Color3.fromRGB(250, 250, 252),
+            Desc = Color3.fromRGB(200, 200, 208),
+            Placeholder = Color3.fromRGB(150, 150, 158),
+            Line = Color3.fromRGB(78, 78, 84),
+            Click = Color3.fromRGB(60, 60, 66),
+        },
+        {
+            Name = "Black",
+            Accent = Color3.fromRGB(200, 200, 205),
+            Accent2 = Color3.fromRGB(90, 90, 95),
+            BgMain = Color3.fromRGB(5, 5, 6),
+            Bg1 = Color3.fromRGB(16, 16, 18),
+            Bg2 = Color3.fromRGB(26, 26, 29),
+            Bg3 = Color3.fromRGB(8, 8, 9),
+            Text = Color3.fromRGB(235, 235, 238),
+            Desc = Color3.fromRGB(170, 170, 175),
+            Placeholder = Color3.fromRGB(120, 120, 125),
+            Line = Color3.fromRGB(40, 40, 44),
+            Click = Color3.fromRGB(30, 30, 33),
+        },
+        {
+            Name = "Light Blue",
+            Accent = Color3.fromRGB(125, 200, 255),
+            Accent2 = Color3.fromRGB(70, 140, 200),
+            BgMain = Color3.fromRGB(8, 16, 24),
+            Bg1 = Color3.fromRGB(18, 32, 46),
+            Bg2 = Color3.fromRGB(28, 48, 66),
+            Bg3 = Color3.fromRGB(10, 20, 30),
+            Text = Color3.fromRGB(235, 245, 255),
+            Desc = Color3.fromRGB(180, 205, 225),
+            Placeholder = Color3.fromRGB(140, 170, 195),
+            Line = Color3.fromRGB(36, 62, 84),
+            Click = Color3.fromRGB(26, 46, 64),
+        },
+        {
+            Name = "Dark Blue",
+            Accent = Color3.fromRGB(60, 110, 230),
+            Accent2 = Color3.fromRGB(30, 60, 160),
+            BgMain = Color3.fromRGB(4, 8, 20),
+            Bg1 = Color3.fromRGB(14, 20, 44),
+            Bg2 = Color3.fromRGB(22, 32, 64),
+            Bg3 = Color3.fromRGB(6, 10, 26),
+            Text = Color3.fromRGB(230, 238, 255),
+            Desc = Color3.fromRGB(175, 190, 220),
+            Placeholder = Color3.fromRGB(135, 150, 185),
+            Line = Color3.fromRGB(30, 44, 88),
+            Click = Color3.fromRGB(22, 32, 66),
         },
     };
     local UIContext = {}; local TweenService = game:GetService("TweenService"); local UserInputService = game:GetService("UserInputService");
@@ -728,8 +767,8 @@ GetUi = function()
         local uiObject_840 = Instance.new("UICorner"); local uiObject_841 = Instance.new("ScrollingFrame"); local uiObject_842 = Instance.new("UIListLayout");
         local uiObject_843 = Instance.new("TextLabel"); local uiObject_844 = Instance.new(FrameClass); local uiObject_845 = Instance.new("UIPageLayout"); local windowValue_846;
         local windowValue_847; local windowValue_848; local uiObject_849 = Instance.new(FrameClass); local uiObject_850 = Instance.new(FrameClass); local windowValue_851;
-        local windowValue_852; MainWindow.Name = "Main"; MainWindow.Parent = UIContext.Gui; MainWindow.BackgroundColor3 = Color3.fromRGB(42, 42, 42); MainWindow.BackgroundTransparency = 1;
-        MainWindow.Position = UDim2.new(0.5, 0, 0.5, 0); MainWindow.AnchorPoint = Vector2.new(0.5, 0.5); MainWindow.Size = UDim2.new(0, 629, 0, 359); makeDraggable(MainWindow, MainWindow);
+        local windowValue_852; MainWindow.Name = "Main"; MainWindow.Parent = UIContext.Gui; MainWindow.Visible = false; MainWindow.BackgroundColor3 = Color3.fromRGB(42, 42, 42); MainWindow.BackgroundTransparency = 1;
+        MainWindow.Position = UDim2.new(0.5, 0, 0.5, 0); MainWindow.AnchorPoint = Vector2.new(0.5, 0.5); MainWindow.Size = UDim2.new(0, 760, 0, 430); makeDraggable(MainWindow, MainWindow);
         maingui_834.Name = "maingui"; maingui_834.Parent = MainWindow; maingui_834.AnchorPoint = Vector2.new(0.5, 0.5); maingui_834.BackgroundColor3 = Color3.fromRGB(230, 230, 230);
         maingui_834.BackgroundTransparency = 1; maingui_834.Position = UDim2.new(0.5, 0, 0.5, 0); maingui_834.Selectable = true; maingui_834.Size = UDim2.new(1, 30, 1, 30);
         maingui_834.Image = "rbxassetid://8068653048"; maingui_834.ScaleType = Enum.ScaleType.Slice; maingui_834.SliceCenter = Rect.new(15, 15, 175, 175); maingui_834.SliceScale = 1.3;
@@ -793,13 +832,6 @@ GetUi = function()
             else
                 SH_blurLayer.Image = ""; SH_blurLayer.ImageTransparency = 1;
             end;
-            local SH_whiteGlow = SH_blurLayer.Parent:FindFirstChild("SH_WhiteGlow");
-            if not SH_whiteGlow then
-                SH_whiteGlow = Instance.new("ImageLabel"); SH_whiteGlow.Name = "SH_WhiteGlow"; SH_whiteGlow.Parent = SH_blurLayer.Parent; SH_whiteGlow.AnchorPoint = Vector2.new(0.5, 0.5);
-                SH_whiteGlow.Position = UDim2.new(0.5, 0, 0.5, 0); SH_whiteGlow.Size = UDim2.new(1, 40, 1, 40); SH_whiteGlow.BackgroundTransparency = 1; SH_whiteGlow.BorderSizePixel = 0;
-                SH_whiteGlow.ZIndex = 0; SH_whiteGlow.Image = "rbxassetid://8068653048"; SH_whiteGlow.ImageColor3 = Color3.fromRGB(255, 255, 255); SH_whiteGlow.ImageTransparency = 0.62;
-                SH_whiteGlow.ScaleType = Enum.ScaleType.Slice; SH_whiteGlow.SliceCenter = Rect.new(15, 15, 175, 175);
-            end;
             local SH_whiteHaze = SH_blurLayer.Parent:FindFirstChild("SH_WhiteHaze");
             if not SH_whiteHaze then
                 SH_whiteHaze = Instance.new("Frame"); SH_whiteHaze.Name = "SH_WhiteHaze"; SH_whiteHaze.Parent = SH_blurLayer.Parent; SH_whiteHaze.Size = UDim2.new(1, 0, 1, 0);
@@ -858,13 +890,6 @@ GetUi = function()
             else
                 SH_blurLayer.Image = ""; SH_blurLayer.ImageTransparency = 1;
             end;
-            local SH_whiteGlow = SH_blurLayer.Parent:FindFirstChild("SH_WhiteGlow");
-            if not SH_whiteGlow then
-                SH_whiteGlow = Instance.new("ImageLabel"); SH_whiteGlow.Name = "SH_WhiteGlow"; SH_whiteGlow.Parent = SH_blurLayer.Parent; SH_whiteGlow.AnchorPoint = Vector2.new(0.5, 0.5);
-                SH_whiteGlow.Position = UDim2.new(0.5, 0, 0.5, 0); SH_whiteGlow.Size = UDim2.new(1, 40, 1, 40); SH_whiteGlow.BackgroundTransparency = 1; SH_whiteGlow.BorderSizePixel = 0;
-                SH_whiteGlow.ZIndex = 0; SH_whiteGlow.Image = "rbxassetid://8068653048"; SH_whiteGlow.ImageColor3 = Color3.fromRGB(255, 255, 255); SH_whiteGlow.ImageTransparency = 0.62;
-                SH_whiteGlow.ScaleType = Enum.ScaleType.Slice; SH_whiteGlow.SliceCenter = Rect.new(15, 15, 175, 175);
-            end;
             local SH_whiteHaze = SH_blurLayer.Parent:FindFirstChild("SH_WhiteHaze");
             if not SH_whiteHaze then
                 SH_whiteHaze = Instance.new("Frame"); SH_whiteHaze.Name = "SH_WhiteHaze"; SH_whiteHaze.Parent = SH_blurLayer.Parent; SH_whiteHaze.Size = UDim2.new(1, 0, 1, 0);
@@ -880,7 +905,7 @@ GetUi = function()
         uiObject_849.Name = "Concacontainer"; uiObject_849.Parent = mainContainer_860; uiObject_849.BackgroundColor3 = Color3.fromRGB(255, 255, 255);
         uiObject_849.BackgroundTransparency = 1; uiObject_849.ClipsDescendants = true; uiObject_849.Position = UDim2.new(0, 0, 0, 30); uiObject_849.Size = UDim2.new(1, 0, 1, -30);
         uiObject_850.Name = "Concacmain"; uiObject_850.Parent = uiObject_849; uiObject_850.BackgroundColor3 = Color3.fromRGB(255, 255, 255); uiObject_850.BackgroundTransparency = 1;
-        uiObject_850.Selectable = true; uiObject_850.Size = UDim2.new(1, 0, 1, 0); uiObject_836.Name = "TopMain"; uiObject_836.Parent = mainContainer_860;
+        uiObject_850.Selectable = true; uiObject_850.Position = UDim2.new(0, 0, 0, 6); uiObject_850.Size = UDim2.new(1, 0, 1, -6); uiObject_836.Name = "TopMain"; uiObject_836.Parent = mainContainer_860;
         uiObject_836.BackgroundColor3 = Color3.fromRGB(255, 255, 255); uiObject_836.BackgroundTransparency = 1; uiObject_836.Size = UDim2.new(1, 0, 0, 30);
         uiObject_838.Name = "TextLabelMain"; uiObject_838.Parent = uiObject_836; uiObject_838.BackgroundColor3 = Color3.fromRGB(230, 230, 230); uiObject_838.BackgroundTransparency = 1;
         uiObject_838.Position = UDim2.new(0, 10, 0, 0); uiObject_838.Size = UDim2.new(1, -10, 1, 0); uiObject_838.Font = Enum.Font.GothamBold; uiObject_838.RichText = true;
@@ -914,65 +939,24 @@ GetUi = function()
             SH_frame.Position = UDim2.new(SH_pos.X.Scale, SH_px - SH_pos.X.Scale * SH_vp.X, SH_pos.Y.Scale, SH_py - SH_pos.Y.Scale * SH_vp.Y);
             return
         end;
-        local SH_cursorConn = nil; local SH_cursorLoop = nil; local SH_origBehavior = nil; local SH_origIcon = nil; local SH_cameraMode = false; local SH_rmbHeld = false;
-        local SH_uisRef = game:GetService("UserInputService");
-        local function SH_applyCursorState()
-            if getgenv().SH_UI_NoCursorControl then return end;
-            if SH_cameraMode or SH_rmbHeld then
-                SH_uisRef.MouseBehavior = Enum.MouseBehavior.LockCenter; SH_uisRef.MouseIconEnabled = false;
-            else
-                SH_uisRef.MouseBehavior = Enum.MouseBehavior.Default; SH_uisRef.MouseIconEnabled = true;
-            end;
-            return
-        end;
-        local function SH_forceCursor(SH_on)
-            if getgenv().SH_UI_NoCursorControl then return end;
-            if SH_on then
-                if SH_origBehavior == nil then
-                    SH_origBehavior = SH_uisRef.MouseBehavior; SH_origIcon = SH_uisRef.MouseIconEnabled;
-                end;
-                SH_cursorLoop = true;
-                SH_applyCursorState();
-            else
-                SH_cursorLoop = nil;
-                SH_uisRef.MouseBehavior = SH_origBehavior or Enum.MouseBehavior.Default;
-                if SH_origIcon ~= nil then
-                    SH_uisRef.MouseIconEnabled = SH_origIcon;
-                else
-                    SH_uisRef.MouseIconEnabled = true;
-                end;
-            end;
-            return
-        end;
-        SH_uisRef.InputBegan:Connect(function(SH_i)
-            if SH_i.UserInputType == Enum.UserInputType.MouseButton2 then
-                SH_rmbHeld = true; SH_applyCursorState();
-            elseif SH_i.UserInputType == Enum.UserInputType.MouseButton1 or SH_i.UserInputType == Enum.UserInputType.Touch then
-                if not (SH_cameraMode or SH_rmbHeld) then
-                    SH_applyCursorState();
-                end;
-            elseif SH_i.KeyCode == Enum.KeyCode.LeftAlt or SH_i.KeyCode == Enum.KeyCode.RightAlt or SH_i.KeyCode == Enum.KeyCode.Insert then
-                SH_cameraMode = not SH_cameraMode; SH_applyCursorState();
-            end;
-            return
-        end);
-        SH_uisRef.InputEnded:Connect(function(SH_i)
-            if SH_i.UserInputType == Enum.UserInputType.MouseButton2 then
-                SH_rmbHeld = false; SH_applyCursorState();
-            end;
-            return
-        end);
-        -- if the game locks the mouse outside of camera use, keep it free
-        SH_uisRef:GetPropertyChangedSignal("MouseBehavior"):Connect(function()
-            if SH_cursorLoop and not SH_cameraMode and not SH_rmbHeld and SH_uisRef.MouseBehavior ~= Enum.MouseBehavior.Default then
-                SH_uisRef.MouseBehavior = Enum.MouseBehavior.Default;
-            end;
-        end);
+        -- The library does NOT touch the cursor anymore.
+        --
+        -- Root cause of the old bug: this block used to write UserInputService.MouseBehavior
+        -- and MouseIconEnabled (LockCenter + MouseIconEnabled = false on right click). The
+        -- engine already manages those two properties for the camera (its CameraModule sets
+        -- MouseBehavior = LockCenter while the right button is grabbed and restores it on
+        -- release), so the library was fighting it: on right click the mouse got locked to the
+        -- centre ("shift lock" feel), the cursor icon vanished, and a property watcher that
+        -- forced MouseBehavior back to Default cancelled the drag, so the camera would not turn.
+        -- Roblox handles all of this correctly on its own, so nothing here should override it.
+
         local function SH_SetOpen(SH_open, SH_instant)
             if not MainWindow or not MainWindow.Parent then return end;
             SH_isOpen = SH_open; SH_closeToken = SH_closeToken + 1; local SH_token = SH_closeToken;
             if SH_open then
-                SH_forceCursor(true); SH_ClampToScreen(MainWindow); MainWindow.Visible = true;
+                -- always reappear in the middle, even after being dragged around
+                MainWindow.Position = UDim2.new(0.5, 0, 0.5, 0);
+                SH_ClampToScreen(MainWindow); MainWindow.Visible = true;
                 if SH_instant then
                     SH_MainScale.Scale = 1;
                     return
@@ -983,7 +967,7 @@ GetUi = function()
                     MainWindow.Visible = false; SH_MainScale.Scale = 1;
                     return
                 end;
-                SH_tween:Create(SH_MainScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0.82 }):Play(); SH_forceCursor(false);
+                SH_tween:Create(SH_MainScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0.82 }):Play();
                 task.delay(0.19, function()
                     if SH_token == SH_closeToken then
                         MainWindow.Visible = false; SH_MainScale.Scale = 1;
@@ -995,7 +979,6 @@ GetUi = function()
         end;
         Library.UnloadUI = function()
             getgenv().SH_UI_Unloaded = true;
-            if SH_cursorLoop then pcall(function() game:GetService("RunService"):UnbindFromRenderStep("SH_CursorForce") end); SH_cursorLoop = nil; end;
             if UIContext.Gui then
                 UIContext.Gui:Destroy();
             end;
@@ -1038,7 +1021,7 @@ GetUi = function()
             return
         end);
         SH_CloseBtn.MouseLeave:Connect(function()
-            SH_tween:Create(SH_CloseBtn, TweenInfo.new(0.15), { TextColor3 = getgenv().UIColor["Title Text Color"], Rotation = 0 }):Play();
+            SH_tween:Create(SH_CloseBtn, TweenInfo.new(0.15), { TextColor3 = Color3.fromRGB(255, 255, 255), Rotation = 0 }):Play();
             return
         end);
         SH_CloseBtn.MouseButton1Click:Connect(function()
@@ -1060,12 +1043,12 @@ GetUi = function()
             return
         end);
         SH_MinBtn.MouseEnter:Connect(function()
-            SH_tween:Create(SH_MinScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.18 }):Play();
+            SH_tween:Create(SH_MinScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.1 }):Play();
             SH_tween:Create(SH_MinBtn, TweenInfo.new(0.15), { TextColor3 = getgenv().UIColor["Title Text Color"] }):Play();
             return
         end);
         SH_MinBtn.MouseLeave:Connect(function()
-            SH_tween:Create(SH_MinScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play();
+            SH_tween:Create(SH_MinScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play();
             SH_tween:Create(SH_MinBtn, TweenInfo.new(0.15), { TextColor3 = Color3.fromRGB(255, 255, 255) }):Play();
             return
         end);
@@ -1179,7 +1162,7 @@ GetUi = function()
             end;
             return
         end);
-        uiObject_839.Name = "Background1"; uiObject_839.Parent = uiObject_850; uiObject_839.Position = UDim2.new(0, 5, 0, 0); uiObject_839.Size = UDim2.new(0, 180, 0, 325);
+        uiObject_839.Name = "Background1"; uiObject_839.Parent = uiObject_850; uiObject_839.Position = UDim2.new(0, 5, 0, 0); uiObject_839.Size = UDim2.new(0, 210, 0, 390);
         uiObject_839.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"];
         table.insert(colorSubscribers["Background 1 Transparency"], function()
             uiObject_839.BackgroundTransparency = getgenv().UIColor["Background 1 Transparency"];
@@ -1188,20 +1171,6 @@ GetUi = function()
         uiObject_839.BackgroundColor3 = getgenv().UIColor["Background 1 Color"];
         table.insert(colorSubscribers["Background 1 Color"], function()
             uiObject_839.BackgroundColor3 = getgenv().UIColor["Background 1 Color"];
-            return
-        end);
-        local uiObject_863 = Instance.new("UIStroke"); uiObject_863.Color = getgenv().UIColor["Border Color"]; uiObject_863.Thickness = 1.5; uiObject_863.Transparency = 0.5;
-        uiObject_863.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; uiObject_863.Parent = uiObject_839;
-        table.insert(colorSubscribers["Border Color"], function()
-            uiObject_863.Color = getgenv().UIColor["Border Color"];
-            return
-        end);
-        local glow_864 = Instance.new("ImageLabel"); glow_864.Name = "Glow"; glow_864.Parent = uiObject_839; glow_864.AnchorPoint = Vector2.new(0.5, 0.5);
-        glow_864.BackgroundTransparency = 1; glow_864.Position = UDim2.new(0.5, 0, 0.5, 0); glow_864.Size = UDim2.new(1, 20, 1, 20); glow_864.ZIndex = -1;
-        glow_864.Image = "rbxassetid://8068653048"; glow_864.ImageColor3 = getgenv().UIColor["Border Color"]; glow_864.ImageTransparency = 0.8; glow_864.ScaleType = Enum.ScaleType.Slice;
-        glow_864.SliceCenter = Rect.new(15, 15, 175, 175);
-        table.insert(colorSubscribers["Border Color"], function()
-            glow_864.ImageColor3 = getgenv().UIColor["Border Color"];
             return
         end);
         uiObject_840.CornerRadius = UDim.new(0, 10); uiObject_840.Parent = uiObject_839; uiObject_841.Name = "ControlList"; uiObject_841.Parent = uiObject_839; uiObject_841.Active = true;
@@ -1218,7 +1187,7 @@ GetUi = function()
             return
         end);
         uiObject_844.Name = "MainPage"; uiObject_844.Parent = uiObject_850; uiObject_844.BackgroundColor3 = Color3.fromRGB(230, 230, 230); uiObject_844.BackgroundTransparency = 1;
-        uiObject_844.ClipsDescendants = true; uiObject_844.Position = UDim2.new(0, 190, 0, 0); uiObject_844.Size = UDim2.new(0, 435, 0, 325); uiObject_845.Name = "UIPage";
+        uiObject_844.ClipsDescendants = true; uiObject_844.Position = UDim2.new(0, 220, 0, 0); uiObject_844.Size = UDim2.new(0, 530, 0, 390); uiObject_845.Name = "UIPage";
         uiObject_845.Parent = uiObject_844; uiObject_845.FillDirection = Enum.FillDirection.Vertical; uiObject_845.SortOrder = Enum.SortOrder.LayoutOrder;
         uiObject_845.EasingDirection = Enum.EasingDirection.InOut; uiObject_845.EasingStyle = Enum.EasingStyle.Quart; uiObject_845.Padding = UDim.new(0, 10);
         uiObject_845.TweenTime = getgenv().UIColor["Tween Animation 1 Speed"]; uiObject_845.ScrollWheelInputEnabled = false;
@@ -1266,7 +1235,7 @@ GetUi = function()
             pageButton_1111.TextColor3 = Color3.fromRGB(0, 0, 0); pageButton_1111.TextSize = 14; local page_1112 = Instance.new(FrameClass); local uiObject_1113 = Instance.new("UICorner");
             local gUITextColor_1114 = Instance.new("TextLabel"); local pageList_1115 = Instance.new("ScrollingFrame"); local pagelistlayout_1116 = Instance.new("UIListLayout");
             local pageValue_1117 = sectionOrder; sectionOrder = sectionOrder + 1; page_1112.Name = "Page" .. pageValue_1117; page_1112.Parent = uiObject_844;
-            page_1112.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]; page_1112.Position = UDim2.new(0, 190, 0, 30); page_1112.Size = UDim2.new(0, 435, 0, 325);
+            page_1112.BackgroundColor3 = getgenv().UIColor["Background 1 Color"]; page_1112.Position = UDim2.new(0, 220, 0, 30); page_1112.Size = UDim2.new(1, 0, 1, 0);
             page_1112.LayoutOrder = tabOrder;
             table.insert(colorSubscribers["Background 1 Color"], function()
                 page_1112.BackgroundColor3 = getgenv().UIColor["Background 1 Color"];
@@ -2115,13 +2084,13 @@ GetUi = function()
                             local SH_btnTween = game:GetService("TweenService"); local SH_btnScale = Instance.new("UIScale"); SH_btnScale.Scale = 1; SH_btnScale.Parent = buttonBG_1336;
                             local SH_btnScaleObj = SH_btnScale;
                             local function SH_btnRelease()
-                                SH_btnTween:Create(SH_btnScaleObj, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play();
-                                SH_btnTween:Create(textColor_1338, TweenInfo.new(0.16), { TextTransparency = 0 }):Play();
+                                SH_btnTween:Create(SH_btnScaleObj, TweenInfo.new(0.015, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play();
+                                SH_btnTween:Create(textColor_1338, TweenInfo.new(0.015), { TextTransparency = 0 }):Play();
                                 return
                             end;
                             button_1339.MouseButton1Down:Connect(function()
-                                SH_btnTween:Create(SH_btnScaleObj, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.95 }):Play();
-                                SH_btnTween:Create(textColor_1338, TweenInfo.new(0.07), { TextTransparency = 0.3 }):Play();
+                                SH_btnTween:Create(SH_btnScaleObj, TweenInfo.new(0.01, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.99625 }):Play();
+                                SH_btnTween:Create(textColor_1338, TweenInfo.new(0.01), { TextTransparency = 0.03 }):Play();
                                 return
                             end);
                             button_1339.MouseButton1Up:Connect(SH_btnRelease); button_1339.MouseLeave:Connect(SH_btnRelease);
@@ -2739,7 +2708,7 @@ GetUi = function()
                         end,
                         CreateSlider = function(sliderConfig, onValueChanged)
                             local title_1490 = tostring(sliderConfig.Title) or ""; local minValue_1491 = tonumber(sliderConfig.Min) or 0; local maxValue_1492 = tonumber(sliderConfig.Max) or 100;
-                            local precision_1493 = sliderConfig.Precise or false; local defaultValue_1494 = tonumber(sliderConfig.Default) or 0; local number_1495 = 400;
+                            local precision_1493 = sliderConfig.Precise or false; local defaultValue_1494 = tonumber(sliderConfig.Default) or 0;
                             local userInputService_1496 = game:GetService("UserInputService"); local tweenService_1497 = TweenService or game:GetService("TweenService");
                             local sliderValue_1498 = game.Players.LocalPlayer:GetMouse();
                             local sliderValue_1499 = typeof(onValueChanged) == "function" and onValueChanged or function()
@@ -2776,7 +2745,8 @@ GetUi = function()
                                 return
                             end);
                             sliderBar_1507.Name = "SliderBar"; sliderBar_1507.Parent = uiObject_1502; sliderBar_1507.AnchorPoint = Vector2.new(0.5, 0.5); sliderBar_1507.Position = UDim2.new(0.5, 0, 0.5, 14);
-                            sliderBar_1507.Size = UDim2.new(0, 400, 0, 6); sliderBar_1507.BackgroundColor3 = getgenv().UIColor["Background 2 Color"];
+                            -- responsive track: follows the width of the control, never a fixed pixel size
+                            sliderBar_1507.Size = UDim2.new(1, -20, 0, 6); sliderBar_1507.BackgroundColor3 = getgenv().UIColor["Background 2 Color"];
                             table.insert(colorSubscribers["Background 2 Color"], function()
                                 sliderBar_1507.BackgroundColor3 = getgenv().UIColor["Background 2 Color"];
                                 return
@@ -2824,20 +2794,20 @@ GetUi = function()
                             end;
                             local reference_1515 = nil; local reference_1516 = nil;
                             sliderButton_1508.MouseButton1Down:Connect(function()
-                                local sliderValue_1517 = precision_1493 and tonumber(string.format("%.1f", (maxValue_1492 - minValue_1491) / number_1495 * bar_1510.AbsoluteSize.X + minValue_1491)) or math.floor((maxValue_1492 - minValue_1491) / number_1495 * bar_1510.AbsoluteSize.X + minValue_1491);
+                                local sliderValue_1517 = precision_1493 and tonumber(string.format("%.1f", (maxValue_1492 - minValue_1491) / math.max(sliderBar_1507.AbsoluteSize.X, 1) * bar_1510.AbsoluteSize.X + minValue_1491)) or math.floor((maxValue_1492 - minValue_1491) / math.max(sliderBar_1507.AbsoluteSize.X, 1) * bar_1510.AbsoluteSize.X + minValue_1491);
                                 uiObject_1514.Text = sliderValue_1517; callback_1501(sliderValue_1517);
-                                bar_1510.Size = UDim2.new(0, math.clamp(sliderValue_1498.X - bar_1510.AbsolutePosition.X, 0, number_1495), 0, 6);
+                                bar_1510.Size = UDim2.new(0, math.clamp(sliderValue_1498.X - bar_1510.AbsolutePosition.X, 0, sliderBar_1507.AbsoluteSize.X), 0, 6);
                                 reference_1515 = sliderValue_1498.Move:Connect(function()
-                                    local sliderValue_1518 = precision_1493 and tonumber(string.format("%.1f", (maxValue_1492 - minValue_1491) / number_1495 * bar_1510.AbsoluteSize.X + minValue_1491)) or math.floor((maxValue_1492 - minValue_1491) / number_1495 * bar_1510.AbsoluteSize.X + minValue_1491);
+                                    local sliderValue_1518 = precision_1493 and tonumber(string.format("%.1f", (maxValue_1492 - minValue_1491) / math.max(sliderBar_1507.AbsoluteSize.X, 1) * bar_1510.AbsoluteSize.X + minValue_1491)) or math.floor((maxValue_1492 - minValue_1491) / math.max(sliderBar_1507.AbsoluteSize.X, 1) * bar_1510.AbsoluteSize.X + minValue_1491);
                                     uiObject_1514.Text = sliderValue_1518; callback_1501(sliderValue_1518);
-                                    bar_1510.Size = UDim2.new(0, math.clamp(sliderValue_1498.X - bar_1510.AbsolutePosition.X, 0, number_1495), 0, 6);
+                                    bar_1510.Size = UDim2.new(0, math.clamp(sliderValue_1498.X - bar_1510.AbsolutePosition.X, 0, sliderBar_1507.AbsoluteSize.X), 0, 6);
                                     return
                                 end);
                                 reference_1516 = userInputService_1496.InputEnded:Connect(function(parameter_1519)
                                     if parameter_1519.UserInputType == Enum.UserInputType.MouseButton1 then
-                                        local sliderValue_1520 = precision_1493 and tonumber(string.format("%.1f", (maxValue_1492 - minValue_1491) / number_1495 * bar_1510.AbsoluteSize.X + minValue_1491)) or math.floor((maxValue_1492 - minValue_1491) / number_1495 * bar_1510.AbsoluteSize.X + minValue_1491);
+                                        local sliderValue_1520 = precision_1493 and tonumber(string.format("%.1f", (maxValue_1492 - minValue_1491) / math.max(sliderBar_1507.AbsoluteSize.X, 1) * bar_1510.AbsoluteSize.X + minValue_1491)) or math.floor((maxValue_1492 - minValue_1491) / math.max(sliderBar_1507.AbsoluteSize.X, 1) * bar_1510.AbsoluteSize.X + minValue_1491);
                                         uiObject_1514.Text = sliderValue_1520; callback_1501(sliderValue_1520);
-                                        bar_1510.Size = UDim2.new(0, math.clamp(sliderValue_1498.X - bar_1510.AbsolutePosition.X, 0, number_1495), 0, 6);
+                                        bar_1510.Size = UDim2.new(0, math.clamp(sliderValue_1498.X - bar_1510.AbsolutePosition.X, 0, sliderBar_1507.AbsoluteSize.X), 0, 6);
                                         if reference_1515 then
                                             reference_1515:Disconnect();
                                         end;
@@ -2855,9 +2825,9 @@ GetUi = function()
                                     return
                                 end;
                                 if sliderValue_1522 <= minValue_1491 then
-                                    bar_1510.Size = UDim2.new(0, 0 * number_1495, 0, 6); uiObject_1514.Text = minValue_1491; callback_1501(minValue_1491);
+                                    bar_1510.Size = UDim2.new(0, 0, 0, 6); uiObject_1514.Text = minValue_1491; callback_1501(minValue_1491);
                                 elseif maxValue_1492 <= sliderValue_1522 then
-                                    bar_1510.Size = UDim2.new(0, maxValue_1492 / maxValue_1492 * number_1495, 0, 6); uiObject_1514.Text = maxValue_1492; callback_1501(maxValue_1492);
+                                    bar_1510.Size = UDim2.new(1, 0, 0, 6); uiObject_1514.Text = maxValue_1492; callback_1501(maxValue_1492);
                                 else
                                     bar_1510.Size = UDim2.new(1 - (maxValue_1492 - sliderValue_1522) / (maxValue_1492 - minValue_1491), 0, 0, 6); uiObject_1514.Text = sliderValue_1522;
                                     callback_1501(sliderValue_1522);
@@ -3013,7 +2983,7 @@ GetUi = function()
             for _, SH_t in ipairs(getgenv().SH_UI_Themes or {}) do
                 SH_themeNames[#SH_themeNames + 1] = SH_t.Name;
             end;
-            SH_bgSec.CreateDropdown({ Title = "Theme", List = SH_themeNames, Default = SH_themeNames[1], Search = false, Selected = false }, function(SH_pick)
+            SH_bgSec.CreateDropdown({ Title = "Theme", List = SH_themeNames, Default = getgenv().SH_UI_CurrentTheme or SH_themeNames[1], Search = false, Selected = false }, function(SH_pick)
                 Library.SetThemePreset(tostring(SH_pick));
                 return
             end);
@@ -3022,6 +2992,59 @@ GetUi = function()
                 if typeof(SH_kc) == "EnumItem" and SH_kc.EnumType == Enum.KeyCode then
                     getgenv().SH_UI_ToggleKey = SH_kc;
                 end;
+                return
+            end);
+            local SH_cfgSec = SH_page.CreateSection("Configs");
+            local SH_cfgName = nil; local SH_cfgList = configApi.List(); local SH_cfgDrop = nil;
+            local SH_cfgStatus = SH_cfgSec.CreateLabel({ Title = "No config selected" });
+            SH_cfgSec.CreateBox({ Title = "Config Name", Placeholder = "my config" }, function(SH_v)
+                SH_v = tostring(SH_v or "");
+                if SH_v ~= "" then
+                    SH_cfgName = SH_v; SH_cfgStatus.SetText("Selected: " .. SH_v);
+                end;
+                return
+            end);
+            SH_cfgDrop = SH_cfgSec.CreateDropdown({ Title = "Saved", List = SH_cfgList, Search = false }, function(SH_pick)
+                SH_cfgName = tostring(SH_pick); SH_cfgStatus.SetText("Selected: " .. tostring(SH_pick));
+                return
+            end);
+            local function SH_refreshCfg()
+                local SH_new = configApi.List();
+                for SH_i = #SH_cfgList, 1, -1 do
+                    table.remove(SH_cfgList, SH_i);
+                end;
+                for _, SH_n in ipairs(SH_new) do
+                    SH_cfgList[#SH_cfgList + 1] = SH_n;
+                end;
+                if SH_cfgDrop and SH_cfgDrop.rf then
+                    pcall(SH_cfgDrop.rf);
+                end;
+                return
+            end;
+            SH_cfgSec.CreateButton({ Title = "Save Config" }, function()
+                if not SH_cfgName or SH_cfgName == "" then
+                    SH_cfgStatus.SetText("Type a config name first"); return
+                end;
+                local SH_ok, SH_err = configApi.Save(SH_cfgName);
+                SH_refreshCfg();
+                SH_cfgStatus.SetText(SH_ok and ("Saved: " .. SH_cfgName) or ("Save failed: " .. tostring(SH_err)));
+                return
+            end);
+            SH_cfgSec.CreateButton({ Title = "Load Config" }, function()
+                if not SH_cfgName or SH_cfgName == "" then
+                    SH_cfgStatus.SetText("Pick or type a config first"); return
+                end;
+                local SH_ok, SH_err = configApi.Load(SH_cfgName);
+                SH_cfgStatus.SetText(SH_ok and ("Loaded: " .. SH_cfgName) or ("Load failed: " .. tostring(SH_err)));
+                return
+            end);
+            SH_cfgSec.CreateButton({ Title = "Delete Config" }, function()
+                if not SH_cfgName or SH_cfgName == "" then
+                    SH_cfgStatus.SetText("Pick or type a config first"); return
+                end;
+                local SH_ok, SH_err = configApi.Delete(SH_cfgName);
+                SH_refreshCfg();
+                SH_cfgStatus.SetText(SH_ok and ("Deleted: " .. SH_cfgName) or ("Delete failed: " .. tostring(SH_err)));
                 return
             end);
             return
@@ -3042,54 +3065,45 @@ GetUi = function()
             SH_getSettingsPage();
             return
         end);
-        SH_forceCursor(true); local SH_firstTheme = getgenv().SH_UI_Themes and getgenv().SH_UI_Themes[1];
+        local SH_firstTheme = getgenv().SH_UI_Themes and getgenv().SH_UI_Themes[1];
         if SH_firstTheme then
             pcall(function() Library.SetThemePreset(SH_firstTheme.Name) end);
         end;
+        -- show the window only once the theme + background are ready (no default flash)
+        task.defer(function()
+            task.wait(0.05);
+            pcall(function() SH_SetOpen(true, true) end);
+        end);
         return PageFactory;
     end;
-    Library.SetBackground = function(SH_url)
-        SH_url = tostring(SH_url or ""); local SH_base = getgenv().SH_UI_BaseURL;
-        if SH_base and SH_base ~= "" and SH_url ~= "" and not string.find(SH_url, "^https?://") and not string.find(SH_url, "rbxassetid://") and not isfile(SH_url) then
-            if string.sub(SH_base, -1) ~= "/" then
-                SH_base = SH_base .. "/";
-            end;
-            SH_url = SH_base .. SH_url;
+    -- solid background only: themes carry a color, never an image
+    Library.SetBackground = function(SH_color)
+        local SH_c = getgenv().UIColor; SH_c["Background Image"] = "";
+        if typeof(SH_color) == "Color3" then
+            SH_c["Background Main Color"] = SH_color; SH_c["Background 3 Color"] = SH_color;
         end;
-        getgenv().UIColor["Background Image"] = SH_url; local SH_container;
+        SH_c["Background 1 Transparency"] = 0.3;
         if Library.Main then
             for _, SH_d in ipairs(Library.Main:GetChildren()) do
                 if SH_d.Name == "MainContainer" then
-                    SH_container = SH_d; break;
+                    if SH_d:IsA("ImageLabel") then
+                        SH_d.Image = "";
+                    end;
+                    local SH_blur = SH_d:FindFirstChild("SH_BlurLayer");
+                    if SH_blur then
+                        SH_blur.Image = ""; SH_blur.ImageTransparency = 1;
+                    end;
+                    break;
                 end;
             end;
-        end;
-        if SH_container and SH_container:IsA("ImageLabel") then
-            local SH_ok, SH_img = pcall(function()
-                return UIContext.GetIMG(SH_url);
-            end);
-            SH_container.Image = (SH_ok and SH_img) or ""; local SH_blur = SH_container:FindFirstChild("SH_BlurLayer"); local SH_blurPath = SH_GetBlurPath(SH_url);
-            if SH_blur and SH_blurPath then
-                local SH_blurOk, SH_blurImg = pcall(function()
-                    return UIContext.GetIMG(SH_blurPath);
-                end);
-                if SH_blurOk and SH_blurImg and SH_blurImg ~= "" then
-                    SH_blur.Image = SH_blurImg; SH_blur.ImageTransparency = (getgenv().UIColor["Background Blur Transparency"] or 0.7);
-                else
-                    SH_blur.Image = ""; SH_blur.ImageTransparency = 1;
-                end;
-            end;
-            return
-        end;
-        if UIContext.ReloadMain then
-            UIContext.ReloadMain(SH_url);
         end;
         return
     end;
+    -- kept for compatibility: now picks a theme by index instead of an image
     Library.SetBackgroundPreset = function(SH_index)
-        local SH_list = getgenv().SH_UI_Backgrounds or {}; local SH_item = SH_list[SH_index];
-        if SH_item then
-            Library.SetBackground(SH_item.Url or "");
+        local SH_theme = (getgenv().SH_UI_Themes or {})[tonumber(SH_index) or 1];
+        if SH_theme then
+            Library.SetThemePreset(SH_theme.Name);
         end;
         return
     end;
@@ -3103,14 +3117,14 @@ GetUi = function()
         if not SH_theme then
             return
         end;
-        Library.SetBackground(SH_theme.Url or ""); local SH_c = getgenv().UIColor; SH_c["Title Text Color"] = SH_theme.Accent; SH_c["Border Color"] = SH_theme.Accent;
+        Library.SetBackground(SH_theme.Bg3 or SH_theme.BgMain); local SH_c = getgenv().UIColor; SH_c["Title Text Color"] = SH_theme.Accent; SH_c["Border Color"] = SH_theme.Accent;
         SH_c["Button Color"] = SH_theme.Accent; SH_c["Label Color"] = SH_theme.Accent; SH_c["Page Selected Color"] = SH_theme.Accent; SH_c["Section Text Color"] = SH_theme.Accent;
         SH_c["Section Underline Color"] = SH_theme.Accent; SH_c["Toggle Border Color"] = SH_theme.Accent; SH_c["Dropdown Selected Color"] = SH_theme.Accent;
         SH_c["Textbox Highlight Color"] = SH_theme.Accent; SH_c["Box Highlight Color"] = SH_theme.Accent; SH_c["Slider Highlight Color"] = SH_theme.Accent2;
         SH_c["Toggle Checked Color"] = SH_theme.Text; SH_c["GUI Text Color"] = SH_theme.Text; SH_c["Toggle Desc Color"] = SH_theme.Desc;
         SH_c["Placeholder Text Color"] = SH_theme.Placeholder; SH_c["Search Icon Color"] = SH_theme.Text; SH_c["Dropdown Icon Color"] = SH_theme.Text;
         SH_c["Background Main Color"] = SH_theme.BgMain; SH_c["Background 1 Color"] = SH_theme.Bg1; SH_c["Background 2 Color"] = SH_theme.Bg2; SH_c["Background 3 Color"] = SH_theme.Bg3;
-        SH_c["Slider Line Color"] = SH_theme.Line; SH_c["Click Effect Color"] = SH_theme.Click; SH_c["Background 1 Transparency"] = (SH_theme.Url ~= "" and 0.3 or 0);
+        SH_c["Slider Line Color"] = SH_theme.Line; SH_c["Click Effect Color"] = SH_theme.Click; SH_c["Background 1 Transparency"] = 0.3;
         SH_c["Background Blur Transparency"] = 0.7; getgenv().SH_UI_CurrentTheme = SH_theme.Name;
         return
     end;
