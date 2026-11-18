@@ -2994,6 +2994,14 @@ GetUi = function()
                 end;
                 return
             end);
+            -- the library's own config manager can be turned off with
+            -- getgenv().SH_UI_NoConfigSection = true when a script already ships its own
+            -- (King Legacy has one with auto-load, for example)
+            if getgenv().SH_UI_NoConfigSection then
+                -- one shot: do not leak the flag to the next script executed in this session
+                getgenv().SH_UI_NoConfigSection = nil;
+                return
+            end;
             local SH_cfgSec = SH_page.CreateSection("Configs");
             local SH_cfgName = nil; local SH_cfgList = configApi.List(); local SH_cfgDrop = nil;
             local SH_cfgStatus = SH_cfgSec.CreateLabel({ Title = "No config selected" });
