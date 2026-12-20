@@ -1,11 +1,6 @@
-
 repeat
     task.wait()
 until game:IsLoaded()
-
---====================================================================
--- [1] services
---====================================================================
 
 local Players          = game:GetService("Players")
 local TweenService     = game:GetService("TweenService")
@@ -23,18 +18,12 @@ local function getgui()
     return LocalPlayer:WaitForChild("PlayerGui")
 end
 
---====================================================================
--- [2] theme
---====================================================================
-
 local Theme = {
     bg        = Color3.fromRGB(15, 15, 18),
     panel     = Color3.fromRGB(22, 22, 26),
     card      = Color3.fromRGB(26, 26, 31),
     cardHover = Color3.fromRGB(35, 35, 41),
-    -- raised/raisedTop are the floating surfaces (toasts, dropdown panels):
-    -- they sit a full step above cardHover so they read as lifted off the
-    -- window instead of sunk into it
+
     raised    = Color3.fromRGB(52, 52, 64),
     raisedTop = Color3.fromRGB(64, 64, 78),
     well      = Color3.fromRGB(11, 11, 14),
@@ -53,20 +42,11 @@ local Theme = {
     smallSize = 12,
 }
 
--- easing presets, named so call sites read as intent, not as numbers
 local EASE_OUT  = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local EASE_GLIDE = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local EASE_IN   = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local EASE_POP  = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
---====================================================================
--- [3] helpers
---====================================================================
-
--- Theme palette keys. Every object built by new()/stroke()/gradient() is
--- registered with the colour props it carries, so switching theme can walk
--- the registries and rewrite every palette-coloured prop in place instead
--- of rebuilding the UI or leaving stale widgets behind.
 local paletteKeys = {
     "bg", "panel", "card", "cardHover", "raised", "raisedTop", "well", "off",
     "stroke", "strokeHi", "text", "subtext", "dim",
@@ -90,9 +70,7 @@ end
 
 local function new(class, props)
     local obj = Instance.new(class)
-    -- props are passed in bulk and some only exist on certain classes
-    -- (Text on a Frame, AutoButtonColor on a Frame); an unsupported prop
-    -- is skipped instead of aborting the whole widget
+
     for prop, value in next, props or {} do
         pcall(function() obj[prop] = value end)
     end
@@ -148,8 +126,6 @@ local function gradient(parent, colors, rotation)
     return g
 end
 
--- Rewrites every registered prop whose value matches a palette colour from
--- the old palette to the matching key in the new one.
 local function remapTheme(oldPalette, newPalette)
     local swaps = {}
     for _, key in ipairs(paletteKeys) do
@@ -161,10 +137,6 @@ local function remapTheme(oldPalette, newPalette)
     end
     if #swaps == 0 then return end
 
-    -- Color3 is a userdata: a table keyed by colour matches by identity, not
-    -- by components, and Roblox hands back a fresh instance on every read of
-    -- a sequence keypoint. Comparing the three channels is the only lookup
-    -- that actually hits.
     local function match(color)
         for _, pair in ipairs(swaps) do
             local from = pair[1]
@@ -206,9 +178,7 @@ local function remapTheme(oldPalette, newPalette)
                     local replacement = match(kp.Value)
                     if replacement then
                         changed = true
-                        -- ColorSequenceKeypoint carries no envelope; the
-                        -- number variant does. Passing the wrong ctor is
-                        -- what silently killed every gradient remap.
+
                         if isColor then
                             points[#points + 1] = ColorSequenceKeypoint.new(kp.Time, replacement)
                         else
@@ -257,14 +227,6 @@ local function textHeight(text, size, font, width)
     return ok and bounds.Y or 16
 end
 
---[[
-  Soft drop shadow, no image asset.
-
-  Ten rounded black frames step outwards 2px at a time, each one less
-  opaque than the last. Overlaying translucent solids composites as
-  1 - prod(1 - a), so the centre reads dark and the edge fades over 20px
-  instead of the hard 1px ring a single frame gives you.
-]]
 local function softShadow(parent, radius, spread, strength, zindex)
     spread = spread or 20
     strength = strength or 0.55
@@ -277,7 +239,7 @@ local function softShadow(parent, radius, spread, strength, zindex)
     for i = 1, layers do
         local inset = step * i
         local fade = 1 - (i - 1) / layers
-        -- alpha per layer; the sum across layers is the visible depth
+
         local alpha = (strength / layers) * 1.9 * fade * fade
 
         local layer = new("Frame", {
@@ -295,29 +257,13 @@ local function softShadow(parent, radius, spread, strength, zindex)
     return made
 end
 
---[[
-  F4 — dragging.
-
-  The old version wrote AbsolutePosition straight into Position. Absolute
-  space is shifted by the gui inset (58px at the top), so the first frame
-  of a drag yanked the window up by that much and it never came back.
-  This one keeps the original scale component and only moves the offsets,
-  clamped by real pixel geometry.
-]]
 local function dragify(handle, target, onMove)
     local dragging = false
     local startPosition, startAbsolute, startInput
 
-    -- Visible rect in the same absolute space the target reports, so the
-    -- clamp uses geometry instead of guessing at the gui inset. With
-    -- IgnoreGuiInset the host gui starts above the screen, which is exactly
-    -- why the old clamp left a gap at the top and overshot at the bottom.
     local function limits(size)
         local host = target.Parent
-        -- the host gui IS the screen rect: with IgnoreGuiInset its absolute
-        -- origin sits at the very top-left of the display and its size is
-        -- the full viewport. Clamping to this rect is what makes the window
-        -- stop flush on all four edges instead of leaving an inset gap.
+
         local guiPos = host and host.AbsolutePosition or Vector2.new(0, 0)
         local guiSize = host and host.AbsoluteSize or workspace.CurrentCamera.ViewportSize
 
@@ -370,10 +316,6 @@ local function dragify(handle, target, onMove)
     return moving, stopped
 end
 
---====================================================================
--- [4] library shell
---====================================================================
-
 local Ui = {
     flags      = {},
     setters    = {},
@@ -383,23 +325,14 @@ local Ui = {
     toggled    = true,
     folder     = "Ui",
     version    = "3.0",
-    -- number of keybind widgets currently waiting for a key; the global
-    -- toggle listener ignores input while this is above zero, otherwise
-    -- binding a key also fired the toggle it had just set
+
     _capturing = 0,
 }
 
--- A keybind widget arms a capture, then the very same InputBegan reaches
--- the global listener. It used to see the freshly written Ui.keybind and
--- toggle the window, so the user picked a key and the whole menu vanished.
 local function setCapture(on)
     Ui._capturing = math.max(0, (Ui._capturing or 0) + (on and 1 or -1))
 end
 
--- Mouse buttons bind exactly like keys: the widget stores an
--- Enum.UserInputType instead of an Enum.KeyCode, and every comparison goes
--- through inputMatches, so no call site has to know which kind it holds.
--- MB1/MB2/MB3 are the names Linoria scripts already write in their defaults.
 local MOUSE_ALIAS = {
     MouseButton1 = "MB1",
     MouseButton2 = "MB2",
@@ -439,8 +372,6 @@ local function mouseKeyOf(name)
     return Enum.UserInputType[full]
 end
 
--- Enum.KeyCode["MB2"] throws in Luau rather than returning nil, so every
--- string lookup goes through pcall before it can take the menu down
 local function keyCodeOfName(name)
     local ok, item = pcall(function() return Enum.KeyCode[name] end)
     if ok and typeof(item) == "EnumItem" then return item end
@@ -470,9 +401,6 @@ local outlineGradients = {}
 local accentHooks      = {}
 local connections      = {}
 
--- Widgets that hold an accent colour in a state (a toggle that is on, a
--- keybind that is listening) cannot be fixed by rewriting a property: they
--- have to re-derive it. Each one registers a callback here.
 local function onAccent(fn)
     table.insert(accentHooks, fn)
     return fn
@@ -495,8 +423,6 @@ local function linkBg(obj)
     return obj
 end
 
--- a gradient whose colour depends on the accent; builder rebuilds the
--- sequence whenever the accent changes
 local function linkGradient(g, builder)
     accentGradients[g] = builder
     g.Color = builder(Ui.accent)
@@ -553,10 +479,6 @@ function Ui:ChangeOutline(colors)
     end
 end
 
---====================================================================
--- [5] root gui, overlay, popup layer
---====================================================================
-
 local gui
 local overlay
 local popupLayer
@@ -564,9 +486,7 @@ local popupBlocker
 local popupCurrent
 
 local function sweep(parent)
-    -- includes the old NexusUI/NexusUI_Overlay names: every reload before
-    -- the rename left its ScreenGui behind in RobloxGui, and those stale
-    -- copies (old toasts, old window) stayed on top of the new UI
+
     local stale = { Ui = true, Ui_Overlay = true, NexusUI = true, NexusUI_Overlay = true }
     for _, child in ipairs(parent:GetChildren()) do
         if child:IsA("ScreenGui") and stale[child.Name] then
@@ -594,8 +514,6 @@ local function ensureGui()
     return gui
 end
 
--- Popups and toasts sit on a second ScreenGui one DisplayOrder up:
--- ZIndex inside one gui loses against deep widget trees, ordering does not.
 local function ensureOverlay()
     ensureGui()
     if overlay and overlay.Parent then return overlay end
@@ -611,15 +529,6 @@ local function ensureOverlay()
 
     return overlay
 end
-
---====================================================================
--- [5b] top toggle pill
---
--- A fixed island at the top of the screen: the window can be dragged
--- anywhere, hidden with the keybind or the × and put back with this,
--- and it never moves. Lives on the overlay so no window ZIndex can
--- ever bury it. Touch gets a taller target.
---====================================================================
 
 local topPill
 
@@ -637,7 +546,6 @@ local function ensureTopPill()
     local width = touch and 136 or 112
     local radius = math.floor(height / 2)
 
-    -- mobile draws its topbar over the safe area: park the pill under it
     local topOffset = touch and 46 or 8
     local wrap = new("Frame", {
         Name = "TogglePill",
@@ -661,8 +569,6 @@ local function ensureTopPill()
     gradient(button, sequence({ Theme.card, Theme.panel }), 90)
     local buttonStroke = stroke(button, Theme.strokeHi, 1, 0.2)
 
-    -- accent tint that reads on top of the gradient; a BackgroundColor3
-    -- tween would be invisible under a UIGradient
     local wash = new("Frame", {
         Size = UDim2.fromScale(1, 1),
         BackgroundColor3 = Ui.accent,
@@ -673,7 +579,6 @@ local function ensureTopPill()
     round(wash, radius)
     table.insert(accentBg, wash)
 
-    -- diamond: filled accent while the window is up, hollow while hidden
     local gem = new("Frame", {
         Size = UDim2.fromOffset(7, 7),
         Position = UDim2.new(0, 15, 0.5, -3.5),
@@ -798,15 +703,6 @@ local function ensurePopupLayer()
     return popupLayer
 end
 
---====================================================================
--- [5b] wheel scroll fallback
---====================================================================
--- Native wheel scrolling drops notches on ScrollingFrames nested inside
--- CanvasGroups / nested ScreenGuis, and popup lists were built without
--- Active. If the frame under the cursor has not moved by the next frame
--- after a wheel event, nudge CanvasPosition by hand. A native scroll has
--- already moved the frame by then, so nothing scrolls twice.
-
 local function wheelShown(sf)
     local q = sf
     while q do
@@ -847,7 +743,7 @@ local function flushWheel(sf, rec)
     local maxY = sf.AbsoluteCanvasSize.Y - win.Y
     if maxY <= 1 then return end
     local cur = sf.CanvasPosition.Y
-    -- engine moved it: native scrolling handled this notch
+
     if math.abs(cur - rec.base) > 0.5 then return end
     local step = math.max(48, win.Y * 0.12)
     local y = math.clamp(rec.base - rec.delta * step, 0, maxY)
@@ -892,7 +788,6 @@ local function ensureWheel()
     end)
 end
 
--- floating panel anchored to a widget, kept inside the viewport
 local function openPopup(anchor, height, width)
     ensurePopupLayer()
     ensureWheel()
@@ -911,7 +806,6 @@ local function openPopup(anchor, height, width)
     end
     x, y = math.floor(x), math.floor(y)
 
-    -- shadow lives behind the canvas group so it does not fade with the panel
     local shadowHolder = new("Frame", {
         Size = UDim2.fromOffset(width, height),
         Position = UDim2.fromOffset(x, y),
@@ -942,10 +836,6 @@ local function openPopup(anchor, height, width)
     return panel, shadowHolder
 end
 
---====================================================================
--- [6] notifications
---====================================================================
-
 local notifyHolder
 
 function Ui:Notify(opts)
@@ -955,8 +845,7 @@ function Ui:Notify(opts)
     if not notifyHolder or not notifyHolder.Parent then
         notifyHolder = new("Frame", {
             Name = "Notifications",
-            -- clear of the top pill and the gui inset; anchored to the
-            -- visible top-right corner instead of clipping off the edge
+
             Size = UDim2.new(0, 300, 1, -86),
             Position = UDim2.new(1, -16, 0, 70),
             AnchorPoint = Vector2.new(1, 0),
@@ -979,9 +868,6 @@ function Ui:Notify(opts)
     local duration = opts.duration or 4
     local width    = 288
 
-    -- F9 — fixed geometry, measured. AutomaticSize plus a scale-sized
-    -- child made every toast as tall as the screen. Bottom row is the
-    -- progress track, so it gets its own 5px on top of the text block.
     local innerWidth = width - 30
     local bodyHeight = body ~= "" and textHeight(body, Theme.smallSize, Theme.font, innerWidth) or 0
     local cardHeight = 11 + 13 + (body ~= "" and (4 + bodyHeight) or 0) + 20
@@ -1003,21 +889,17 @@ function Ui:Notify(opts)
         Parent = wrapper,
     })
     round(card, Theme.radius)
-    -- raised surface: raisedTop down to raised, a full step above the
-    -- window body so the toast reads as a floating slab, not a hole
+
     gradient(card, sequence({ Theme.raisedTop, Theme.raised }), 90)
     local cardStroke = stroke(card, Theme.strokeHi, 1, 1)
 
-    -- shadow on the wrapper: a CanvasGroup clips its own children, so a
-    -- shadow parented to the card would be sliced at the edge
     local cardShadowHolder = new("Frame", {
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
         ZIndex = 300,
         Parent = wrapper,
     })
-    -- light lift only: twelve stacked black layers at 0.45 read as a dark
-    -- halo around the toast instead of a shadow
+
     softShadow(cardShadowHolder, Theme.radius, 6, 0.20, 300)
 
     local title = new("TextLabel", {
@@ -1051,8 +933,6 @@ function Ui:Notify(opts)
         })
     end
 
-    -- progress rail hugging the bottom edge; the fill drains left to right
-    -- over the toast lifetime and doubles as the dismiss timer
     local track = new("Frame", {
         Size = UDim2.new(1, -24, 0, 3),
         Position = UDim2.new(0, 12, 1, -8),
@@ -1089,7 +969,6 @@ function Ui:Notify(opts)
         end)
     end
 
-    -- clicking the toast dismisses it early
     local hit = new("TextButton", {
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
@@ -1102,10 +981,6 @@ function Ui:Notify(opts)
     task.delay(duration, dismiss)
 end
 
---====================================================================
--- [7] window
---====================================================================
-
 local armKeybind
 local keybindConn
 
@@ -1113,10 +988,7 @@ function Ui:New(options)
     options = options or {}
     ensureGui()
     ensureWheel()
-    -- connect the global toggle once, before any widget does. Re-arming on
-    -- every window moved the listener behind the keybind widgets, so the
-    -- widget cleared the capture flag first and the same key press then
-    -- toggled the menu — the "weird thing" on pick-a-key.
+
     if armKeybind and not keybindConn then armKeybind() end
 
     local accent = options.accent or Ui.accent
@@ -1133,25 +1005,17 @@ function Ui:New(options)
     local holder = new("Frame", {
         Name = "Outer",
         Size = UDim2.fromOffset(sizeX, sizeY),
-        -- anchored at the TOP edge, not the middle: the auto-fit tweens the
-        -- height on every page switch, and a centre anchor makes the tab strip
-        -- travel half the distance while the size animates (the old shake)
+
         AnchorPoint = Vector2.new(0.5, 0),
         Position = UDim2.new(0.5, 0, 0.5, -sizeY / 2),
         BackgroundTransparency = 1,
         Parent = gui,
     })
 
-    -- a fresh window starts open: Ui.toggled is module-wide, so a destroy or
-    -- a previous script's close would otherwise leave the next one hidden
     Ui.toggled = true
 
     softShadow(holder, 12, 12, 0.55, 1)
 
-    -- touch screens come in every aspect ratio: scale the whole window down
-    -- to fit the viewport instead of letting it hang off the edges, and
-    -- re-fit when the device rotates
-    -- options.touch forces the mobile layout for testing on a desktop
     if options.touch == nil then
         Ui.touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
     else
@@ -1187,12 +1051,9 @@ function Ui:New(options)
     })
     round(body, 10)
 
-    -- one 1px border, lit from the top edge: the stroke takes the bright
-    -- neutral at the top and falls back to the regular hairline lower down
     local bodyStroke = stroke(body, Theme.stroke, 1, 0)
     gradient(bodyStroke, sequence({ Theme.strokeHi, Theme.stroke }), 90)
 
-    -- accent hairline hugging the top edge, fading out toward the corners
     local topLine = new("Frame", {
         Name = "TopLine",
         Size = UDim2.new(1, -28, 0, 1),
@@ -1211,7 +1072,6 @@ function Ui:New(options)
         return sequence({ color, color })
     end)
 
-    -- accent wash under the title bar, kept thin so the chrome stays dark
     local wash = new("Frame", {
         Size = UDim2.new(1, -2, 0, 76),
         Position = UDim2.fromOffset(1, 1),
@@ -1225,7 +1085,6 @@ function Ui:New(options)
         return sequence({ color, Theme.bg })
     end)
 
-    -- ---------------- title bar ----------------
     local topbar = new("Frame", {
         Name = "Topbar",
         Size = UDim2.new(1, 0, 0, topbarHeight),
@@ -1234,8 +1093,6 @@ function Ui:New(options)
         Parent = body,
     })
 
-    -- dedicated drag surface: everything except the right 96px, so the
-    -- window buttons keep their clicks
     local dragZone = new("Frame", {
         Size = UDim2.new(1, -96, 1, 0),
         BackgroundTransparency = 1,
@@ -1316,7 +1173,6 @@ function Ui:New(options)
         return button
     end
 
-    -- ---------------- tab bar ----------------
     local tabbarHold = new("Frame", {
         Name = "TabbarHold",
         Size = UDim2.new(1, -28, 0, tabbarHeight),
@@ -1326,8 +1182,6 @@ function Ui:New(options)
         Parent = body,
     })
 
-    -- hairline under the whole tab strip, full window width, so the bar
-    -- the indicator rides on belongs to the chrome instead of the tabs
     local tabRule = new("Frame", {
         Name = "TabRule",
         Size = UDim2.new(1, 0, 0, 1),
@@ -1354,9 +1208,6 @@ function Ui:New(options)
         Parent = tabbar,
     })
 
-    -- F10 — one indicator, measured from real pixels. Upstream drew a
-    -- per-tab underline AND a moving bar, so every tab ever selected kept
-    -- its own line; here the bar is the only one and it glides.
     local indicator = new("Frame", {
         Name = "Indicator",
         Size = UDim2.fromOffset(0, 2),
@@ -1372,7 +1223,6 @@ function Ui:New(options)
     local chromeTop = topbarHeight + tabbarHeight + 12
     local chromeBottom = 14
 
-    -- ---------------- content ----------------
     local contentFrame = new("Frame", {
         Name = "Content",
         Size = UDim2.new(1, -28, 1, -(chromeTop + chromeBottom)),
@@ -1415,8 +1265,6 @@ function Ui:New(options)
         return true
     end
 
-    -- the tab strip is laid out on the next frame, so the first measure
-    -- almost always reads zero; retry until the layout has real pixels
     local function refreshIndicator(instant)
         local index = currentIndex
         if not index then return end
@@ -1467,8 +1315,7 @@ function Ui:New(options)
                 tween(button.label, EASE_OUT, {
                     TextColor3 = selected and Theme.text or Theme.dim,
                 })
-                -- the moving bar is the only selected marker; the pill is
-                -- reserved for hover
+
                 tween(button.pill, EASE_OUT, { BackgroundTransparency = 1 })
             end
         end
@@ -1477,23 +1324,14 @@ function Ui:New(options)
         if scheduleFit then scheduleFit(instant) end
     end
 
-    -- resting position: where the window lives when no slide is running.
-    -- Updated by drags, so toggling always animates around the spot the
-    -- player left it, never around a half-finished tween.
     local restPos = holder.Position
     local toggleToken = 0
 
-    -- auto-fit: the window settles to the tallest column of the open page
-    -- instead of leaving a slab of dead space under short pages
     local autoFit = options.autoFit ~= false
     local fitMin = options.minHeight or 210
     local fitMax = options.maxHeight or 640
     local fitToken = 0
 
-    -- a column's AutomaticSize is driven by its UIListLayout, so the
-    -- layout's AbsoluteContentSize is the honest content height.
-    -- AbsoluteCanvasSize on the ScrollingFrame reports at least the
-    -- viewport height, which made the window only ever grow.
     local function columnContentHeight(column)
         local layout = column:FindFirstChildOfClass("UIListLayout")
         if layout then
@@ -1519,8 +1357,6 @@ function Ui:New(options)
         local target = math.clamp(h + chromeTop + chromeBottom, fitMin, fitMax)
         if math.abs(holder.Size.Y.Offset - target) < 1 then return end
 
-        -- size only. The holder is anchored at its top edge, so the tab strip
-        -- cannot move while the body animates: no position tween, no shake.
         if instant then
             holder.Size = UDim2.fromOffset(sizeX, target)
             return
@@ -1551,8 +1387,6 @@ function Ui:New(options)
             return want
         end
 
-        -- token instead of a busy flag: a second click mid-slide wins,
-        -- and the stale Completed callback can no longer hide the window
         toggleToken += 1
         local token = toggleToken
         Ui.toggled = want
@@ -1560,9 +1394,7 @@ function Ui:New(options)
         refreshTopPill()
 
         if want then
-            -- every reopen lands dead centre, whatever corner the window
-            -- was dragged to before it was hidden. The holder is top-anchored,
-            -- so vertical centre means half the height above the middle.
+
             restPos = UDim2.new(0.5, 0, 0.5, -holder.Size.Y.Offset / 2)
             holder.Position = restPos + UDim2.fromOffset(0, 8)
             tween(holder, EASE_GLIDE, { Position = restPos })
@@ -1603,8 +1435,7 @@ function Ui:New(options)
     end
 
     windowObj.holder = holder
-    -- scripts written against Linoria reach for Window.Holder.Visible; the
-    -- lowercase field stays for internal use
+
     windowObj.Holder = holder
     windowObj.body = body
     windowObj.sizeX = sizeX
@@ -1629,7 +1460,6 @@ function Ui:New(options)
     ensureTopPill()
     refreshTopPill()
 
-    -- ---------------- page ----------------
     function windowObj:Page(options)
         options = options or {}
         local name = options.name or "Page"
@@ -1748,11 +1578,6 @@ function Ui:New(options)
             local side = (options.side or "left"):lower()
             local columnFrame = (side == "right") and pageObj.right or pageObj.left
 
-            -- Border is painted, not stroked. UIStroke draws outside the
-            -- frame box and the page columns clip their descendants, so one
-            -- side of every section lost its outline while the other kept it.
-            -- shell is a solid stroke-coloured plate, root sits 1px inside it
-            -- and carries the fill gradient: every side is a real pixel.
             local shell = new("Frame", {
                 Size = UDim2.new(1, 0, 0, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
@@ -1794,7 +1619,6 @@ function Ui:New(options)
                 Parent = root,
             })
 
-            -- header: small accent tick + uppercase title + rule fading right
             local header = new("Frame", {
                 Size = UDim2.new(1, 0, 0, 15),
                 BackgroundTransparency = 1,
@@ -1866,13 +1690,9 @@ function Ui:New(options)
 
             local sectiontypes = {}
 
-            -- the outer plate and the row container, so a caller can retire a
-            -- whole empty section (a bridge that skipped every widget a script
-            -- put in a groupbox)
             sectiontypes.Frame = shell
             sectiontypes.Content = content
 
-            -- shared row chrome: a hover tint that every interactive row uses
             local function row(height, interactive)
                 local frame = new(interactive and "TextButton" or "Frame", {
                     Size = UDim2.new(1, 0, 0, height),
@@ -1972,8 +1792,6 @@ function Ui:New(options)
             function sectiontypes:Button(options)
                 options = options or {}
 
-                -- the slot owns the gap. Layout padding is shared by every
-                -- row, so a stack of buttons needed its own breathing room.
                 local slot = new("Frame", {
                     Size = UDim2.new(1, 0, 0, 30),
                     BackgroundTransparency = 1,
@@ -2116,13 +1934,9 @@ function Ui:New(options)
                 paint(false, true)
                 label.TextColor3 = Theme.subtext
 
-                -- an On switch keeps its old colour after a theme change
-                -- unless it re-reads the accent; the On state is the only
-                -- place the widget pins a colour
                 onAccent(function(color)
                     if toggled and switch.Parent then
-                        -- a new tween cancels the in-flight paint() tween; a raw
-                        -- assignment would be overwritten by its old target
+
                         tween(switch, EASE_OUT, { BackgroundColor3 = color })
                     end
                 end)
@@ -2146,7 +1960,6 @@ function Ui:New(options)
                     set(options.default, true)
                 end
 
-                -- F2 — real button, real tween. The swatch only opens the picker.
                 function toggletypes:Colorpicker(opts)
                     opts = opts or {}
                     local colorPointer = opts.pointer
@@ -2279,7 +2092,7 @@ function Ui:New(options)
                 local pointer = options.pointer
                 local minimum = tonumber(options.minimum) or 0
                 local maximum = tonumber(options.maximum) or 100
-                -- F7
+
                 if maximum == minimum then maximum = minimum + 1 end
                 local decimals = tonumber(options.decimals) or 0
 
@@ -2437,7 +2250,6 @@ function Ui:New(options)
                 return slidertypes
             end
 
-            -- shared pill control used by dropdown / multibox / keybind
             local function pillButton(parent, width)
                 local button = new("TextButton", {
                     Size = UDim2.new(0, width, 0, 24),
@@ -2815,9 +2627,7 @@ function Ui:New(options)
                     if key == nil or key == current then return end
                     current = key
                     if pointer then Ui.flags[pointer] = current end
-                    -- repaint here, not only in Set(): a live capture went
-                    -- through setListening then setCurrent and the label
-                    -- stayed on the old key
+
                     paint()
                     if options.onchange then task.spawn(options.onchange, current) end
                 end
@@ -2826,8 +2636,7 @@ function Ui:New(options)
                     state = state and true or false
                     if state == listening then return end
                     listening = state
-                    -- the capture flag is what keeps the global toggle from
-                    -- eating the key the user is trying to bind
+
                     setCapture(listening)
                     paint()
                 end
@@ -2848,37 +2657,24 @@ function Ui:New(options)
 
                 beganConn = track(UserInputService.InputBegan:Connect(function(input, processed)
                     if listening then
-                        -- a touch has no key to bind; tapping the screen
-                        -- cancels the capture instead of leaving it armed
+
                         if input.UserInputType == Enum.UserInputType.Touch then
                             setListening(false)
                             return
                         end
                         local kind = input.UserInputType
                         if kind == Enum.UserInputType.Keyboard then
-                            -- timestamp the bind. Signal order is not
-                            -- guaranteed: if the global toggle listener runs
-                            -- after this one it would already see the new
-                            -- keybind and the cleared capture, and fire the
-                            -- menu on the key that was just bound. The global
-                            -- listener ignores presses this close to a bind.
+
                             Ui._boundAt = os.clock()
                             setListening(false)
-                            -- Escape cancels the capture instead of binding
-                            -- itself; binding is silent, the callback only
-                            -- runs when the bound key is actually pressed.
-                            -- Firing it here made a fresh bind look like the
-                            -- panic key had gone off and popped a toast.
+
                             if input.KeyCode ~= Enum.KeyCode.Escape then
                                 setCurrent(input.KeyCode)
                             end
                         elseif kind == Enum.UserInputType.MouseButton1
                             or kind == Enum.UserInputType.MouseButton2
                             or kind == Enum.UserInputType.MouseButton3 then
-                            -- MouseButton1 reaches InputBegan before the click
-                            -- that armed the capture, so a left click landing
-                            -- on the button itself is the cancel click, not a
-                            -- request to bind the left button
+
                             if kind == Enum.UserInputType.MouseButton1 and overButton() then
                                 return
                             end
@@ -2915,15 +2711,9 @@ function Ui:New(options)
                     setListening(state)
                 end
                 function keybindtypes:Get() return current end
-                -- the row itself, so a caller can retire the whole widget
-                -- (a bridge hiding a duplicate keybind has only the method
-                -- table otherwise, and Visible=false on it does nothing)
+
                 keybindtypes.Frame = frame
 
-                -- retire the widget for good. A row the bridge replaced has to
-                -- stop listening, not just disappear: a hidden keybind that
-                -- still fires toggles the menu a second time on every press
-                -- and drags whatever the script hung off the key along with it
                 function keybindtypes:Disable()
                     if beganConn then pcall(function() beganConn:Disconnect() end) end
                     if endedConn then pcall(function() endedConn:Disconnect() end) end
@@ -2945,8 +2735,7 @@ function Ui:New(options)
 
                 paint()
                 onAccent(paint)
-                -- a widget destroyed mid-capture must release the flag or
-                -- the global toggle stays deaf for the rest of the session
+
                 button.Destroying:Connect(function()
                     if listening then
                         listening = false
@@ -3017,9 +2806,6 @@ function Ui:New(options)
         return pagetypes
     end
 
-    -- ---------------- color picker ----------------
-    -- one implementation for the toggle swatch and the standalone row;
-    -- upstream had two 130-line copies that drifted apart
     local PRESETS = {
         Color3.fromRGB(255, 96, 96), Color3.fromRGB(255, 168, 76),
         Color3.fromRGB(255, 226, 92), Color3.fromRGB(120, 226, 130),
@@ -3236,10 +3022,6 @@ function Ui:New(options)
     return windowObj
 end
 
---====================================================================
--- [8] watermark
---====================================================================
-
 function Ui:Watermark(items)
     ensureOverlay()
     items = items or { "Ui", Ui.version }
@@ -3296,10 +3078,6 @@ function Ui:Watermark(items)
     return watermarktypes
 end
 
---====================================================================
--- [9] config storage
---====================================================================
-
 local function path(...)
     return table.concat({ ... }, "/")
 end
@@ -3335,7 +3113,7 @@ end
 local function ensureFolder(folder)
     if type(isfolder) ~= "function" or type(makefolder) ~= "function" then return false end
     if isfolder(folder) then return true end
-    -- executors reject makefolder on a nested path when the parent is missing
+
     local acc = ""
     for part in tostring(folder):gmatch("[^/\\]+") do
         acc = (acc == "") and part or (acc .. "/" .. part)
@@ -3383,8 +3161,6 @@ end
 function Ui:LoadConfig(name, universal)
     if type(readfile) ~= "function" then return false end
 
-    -- a universal config loads by name from any place when the current place
-    -- has no file of that name
     if not universal and type(isfile) == "function" then
         if not isfile(path(configFolder(false), name .. ".json"))
             and isfile(path(configFolder(true), name .. ".json")) then
@@ -3430,8 +3206,6 @@ function Ui:ListConfigs(universal)
         if name then table.insert(list, name) end
     end
 
-    -- an executor without listfiles still saves fine; keep the names written
-    -- this session so the dropdown and the panel see them
     local cached = (Ui._savedConfigs or {})[universal and "u" or "p"]
     if cached then
         local seen = {}
@@ -3445,9 +3219,6 @@ function Ui:ListConfigs(universal)
     return list
 end
 
--- F6 - the autoload pointer is a file, not a folder listing. It lives in the
--- per-place folder next to the configs it points at: one global file let a
--- pointer set in one game name a config that only existed in another.
 function Ui:SetAutoLoad(name)
     if type(writefile) ~= "function" then return false end
     local folder = configFolder(false)
@@ -3459,7 +3230,6 @@ function Ui:SetAutoLoad(name)
         return true
     end
 
-    -- never point at a name that has no file behind it
     local exists = true
     if type(isfile) == "function" then
         exists = isfile(path(folder, name .. ".json"))
@@ -3477,7 +3247,7 @@ function Ui:GetAutoLoad()
     if type(readfile) ~= "function" or type(isfile) ~= "function" then return nil end
     local file = path(configFolder(false), "autoload.txt")
     if not isfile(file) then
-        -- older builds wrote one global pointer; read it only as a fallback
+
         file = path(Ui.folder, "autoload.txt")
         if not isfile(file) then return nil end
     end
@@ -3498,14 +3268,6 @@ function Ui:AutoLoad()
     return name
 end
 
---====================================================================
--- [10] themes
---====================================================================
-
--- Every theme carries a full palette, not just an accent: the surfaces are
--- the neutral dark base pulled toward the accent, so a theme reads as one
--- piece instead of coloured text bolted onto a black menu. Values stay dark
--- enough for white body text to sit comfortably on them.
 local function paletteFor(accent)
     local function mix(base, amount)
         return base:Lerp(accent, amount)
@@ -3513,9 +3275,7 @@ local function paletteFor(accent)
 
     return {
         bg        = mix(Color3.fromRGB(24, 24, 31), 0.06),
-        -- one visible step per surface: window bg < section < row < toast.
-        -- lifted three times now; the tint is kept low so the block reads
-        -- as a lighter panel, not a saturated slab.
+
         panel     = mix(Color3.fromRGB(48, 48, 60), 0.10),
         card      = mix(Color3.fromRGB(72, 72, 90), 0.12),
         cardHover = mix(Color3.fromRGB(92, 92, 112), 0.13),
@@ -3542,8 +3302,6 @@ local themeSeeds = {
     { name = "Garnet",  accent = Color3.fromRGB(232, 64, 64),   outline = { Color3.fromRGB(190, 34, 48),  Color3.fromRGB(255, 130, 120) } },
 }
 
--- older configs and scripts used the colour-name labels; resolve them to the
--- current short names so a saved theme still loads whole
 Ui.themeAliases = {
     Violet = "Iris", Ocean = "Tide", Ember = "Cinder", Mint = "Jade",
     Rose = "Coral", Ice = "Frost", Monolith = "Slate", Crimson = "Garnet",
@@ -3561,9 +3319,6 @@ for _, seed in ipairs(themeSeeds) do
     table.insert(Ui.themes, theme)
 end
 
--- the default theme is seeded at load, so the first widget already carries
--- the tinted palette instead of neutral grey until someone touches the
--- theme dropdown once
 do
     local first = Ui.themes[1]
     for _, key in ipairs(paletteKeys) do Theme[key] = first[key] end
@@ -3616,8 +3371,6 @@ function Ui:ThemeDropdown(section, opts)
         end,
     })
 
-    -- keep the pill honest when the accent is changed from somewhere else
-    -- (a custom picker, a config load) — silent so it cannot loop back
     onAccent(function(color)
         for _, theme in ipairs(Ui.themes) do
             if theme.accent == color then
@@ -3629,10 +3382,6 @@ function Ui:ThemeDropdown(section, opts)
 
     return dropdown
 end
-
---====================================================================
--- [11] built-in config panel
---====================================================================
 
 function Ui:ConfigPanel(section, opts)
     opts = opts or {}
@@ -3715,7 +3464,7 @@ function Ui:ConfigPanel(section, opts)
             if not selected or selected == "(none)" then return end
             local gone = selected
             Ui:DeleteConfig(gone, universal)
-            -- a deleted config must not stay queued as the inject autoload
+
             if Ui:GetAutoLoad() == gone then
                 Ui:SetAutoLoad(nil)
                 if refreshAutoLabel then refreshAutoLabel() end
@@ -3753,8 +3502,7 @@ function Ui:ConfigPanel(section, opts)
                     color = Color3.fromRGB(255, 120, 120) })
                 return
             end
-            -- a name typed in Save as that was never saved still gets a file
-            -- instead of a pointer to nothing
+
             local known = false
             for _, n in ipairs(Ui:ListConfigs(universal)) do
                 if n == name then known = true break end
@@ -3788,8 +3536,7 @@ function Ui:ConfigPanel(section, opts)
         configs.Unload = section:Button({
             name = "Unload UI",
             callback = function()
-                -- a script that owns unload handlers wants them run before the
-                -- gui goes: onUnload lets it hand the whole teardown in
+
                 if type(opts.onUnload) == "function" then
                     pcall(opts.onUnload)
                 else
@@ -3802,24 +3549,18 @@ function Ui:ConfigPanel(section, opts)
     return configs
 end
 
---====================================================================
--- [12] global keybind + teardown
---====================================================================
-
 function armKeybind()
     if keybindConn then
         pcall(function() keybindConn:Disconnect() end)
     end
 
     keybindConn = UserInputService.InputBegan:Connect(function(input, processed)
-        -- a keybind widget is waiting for its key: this press belongs to it
+
         if (Ui._capturing or 0) > 0 then return end
-        -- the widget already ate this press during a capture
+
         if Ui._boundAt and os.clock() - Ui._boundAt < 0.2 then return end
         if inputMatches(input, Ui.keybind) then
-            -- Roblox marks RightShift as processed because of shift lock,
-            -- which used to swallow the whole toggle key. Only a focused
-            -- text box should keep the key from reaching the window.
+
             if UserInputService:GetFocusedTextBox() ~= nil then return end
             if Ui.Toggle then Ui.Toggle() end
         elseif input.UserInputType == Enum.UserInputType.Keyboard
