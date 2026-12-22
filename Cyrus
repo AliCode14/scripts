@@ -1381,6 +1381,7 @@ function Ui:New(options)
     local searchOpen = false
     local searchToken = 0
     local applySearch
+    local selectPage
 
     local function openSearch()
         searchOpen = true
@@ -1458,14 +1459,49 @@ function Ui:New(options)
 
     applySearch = function(instant)
         local query = string.lower(searchQuery or "")
+        local searching = query ~= ""
         searchSerial = searchSerial + 1
         local serial = searchSerial
         local stagger = 0
 
+        for _, page in ipairs(pages) do
+            local pageNameMatch = searching and string.find(string.lower(page.name), query, 1, true) ~= nil
+            local anyRow = false
+            for _, section in ipairs(page.sections) do
+                local sectionNameMatch = searching and string.find(string.lower(section.name or ""), query, 1, true) ~= nil
+                local sectionHasRow = false
+                for _, row in ipairs(section._rows or {}) do
+                    local match = (not searching) or pageNameMatch or sectionNameMatch
+                        or (row.text ~= "" and string.find(row.text, query, 1, true) ~= nil)
+                    row.frame.Visible = match
+                    if match then
+                        sectionHasRow = true
+                        anyRow = true
+                    end
+                end
+                local sectionVisible = (not searching) or sectionHasRow
+                section.frame.Visible = sectionVisible
+                if not searching then
+                    section.content.Visible = not section.collapsed
+                    section.content.GroupTransparency = 0
+                elseif sectionVisible then
+                    section.content.Visible = true
+                    section.content.GroupTransparency = 0
+                end
+            end
+            page._searchNameMatch = pageNameMatch
+            page._searchRowMatch = anyRow
+        end
+
         for _, group in ipairs(groups) do
             local anyVisible = false
             for _, entry in ipairs(group.items) do
-                local match = query == "" or string.find(string.lower(entry.name), query, 1, true) ~= nil
+                local match = true
+                if searching then
+                    local nameMatch = string.find(string.lower(entry.name), query, 1, true) ~= nil
+                    local rowMatch = entry.page and (entry.page._searchNameMatch or entry.page._searchRowMatch) or false
+                    match = nameMatch or rowMatch
+                end
                 if match then
                     anyVisible = true
                     if not entry.button.Visible then
@@ -1502,6 +1538,19 @@ function Ui:New(options)
                 group.label.Visible = false
             end
         end
+
+        if searching and selectPage and currentIndex then
+            local cur = pages[currentIndex]
+            local curMatch = cur and (cur._searchNameMatch or cur._searchRowMatch)
+            if not curMatch then
+                for i, page in ipairs(pages) do
+                    if page._searchNameMatch or page._searchRowMatch then
+                        selectPage(i)
+                        break
+                    end
+                end
+            end
+        end
     end
 
     searchBtn.MouseButton1Click:Connect(function()
@@ -1525,7 +1574,7 @@ function Ui:New(options)
         if not overBtn then closeSearch() end
     end)
 
-    local function selectPage(index, instant)
+    selectPage = function(index, instant)
         if currentIndex == index then return end
         currentIndex = index
 
@@ -1808,6 +1857,7 @@ function Ui:New(options)
         pageObj.Section = function(pg, opts)
             return windowObj.Section(pg, opts)
         end
+        entry.page = pageObj
 
         item.MouseEnter:Connect(function()
             if currentIndex == index then return end
@@ -1840,7 +1890,7 @@ function Ui:New(options)
 
     local sectiontypes = {}
 
-    local function rowAdd(section, height, transparent)
+    local function rowAdd(section, height, transparent, searchText)
         section.order = section.order + 1
         local frame = new("Frame", {
             Size = UDim2.new(1, 0, 0, height),
@@ -1850,6 +1900,12 @@ function Ui:New(options)
             ZIndex = 8,
             Parent = section.content,
         })
+        section._rows = section._rows or {}
+        section._rows[#section._rows + 1] = {
+            frame = frame,
+            text = string.lower(tostring(searchText or "")),
+        }
+        if searchQuery ~= "" then applySearch(true) end
         return frame
     end
 
@@ -1871,7 +1927,7 @@ function Ui:New(options)
 
     function sectiontypes:Label(options)
         options = options or {}
-        local frame = rowAdd(self, 16, true)
+        local frame = rowAdd(self, 16, true, options.name)
         local label = rowText(frame, options.name or "", 0)
         label.TextSize = Theme.smallSize
         label.TextColor3 = Theme.dim
@@ -1883,7 +1939,7 @@ function Ui:New(options)
         options = options or {}
         local text = options.name or ""
         local height = math.max(16, textHeight(text, Theme.smallSize, Theme.font, 200))
-        local frame = rowAdd(self, height, true)
+        local frame = rowAdd(self, height, true, text)
         local label = new("TextLabel", {
             Size = UDim2.new(1, 0, 1, 0),
             BackgroundTransparency = 1,
@@ -1901,7 +1957,7 @@ function Ui:New(options)
     end
 
     function sectiontypes:Divider()
-        local frame = rowAdd(self, 5, true)
+        local frame = rowAdd(self, 5, true, "")
         new("Frame", {
             Size = UDim2.new(1, 0, 0, 1),
             Position = UDim2.new(0, 0, 0.5, 0),
@@ -1914,7 +1970,7 @@ function Ui:New(options)
 
     function sectiontypes:Button(options)
         options = options or {}
-        local frame = rowAdd(self, 30, true)
+        local frame = rowAdd(self, 30, true, options.name or "Button")
 
         local button = new("TextButton", {
             Size = UDim2.fromScale(1, 1),
@@ -1956,7 +2012,7 @@ function Ui:New(options)
     function sectiontypes:Toggle(options)
         options = options or {}
         local pointer = options.pointer
-        local frame = rowAdd(self, 24, true)
+        local frame = rowAdd(self, 24, true, options.name or "Toggle")
 
         local label = rowText(frame, options.name or "Toggle", 30)
 
@@ -2103,7 +2159,7 @@ function Ui:New(options)
     function sectiontypes:Box(options)
         options = options or {}
         local pointer = options.pointer
-        local frame = rowAdd(self, options.name and 50 or 30, true)
+        local frame = rowAdd(self, options.name and 50 or 30, true, options.name or options.placeholder or "Box")
         local inputY = 0
         if options.name then
             local label = new("TextLabel", {
@@ -2182,7 +2238,7 @@ function Ui:New(options)
         if maximum == minimum then maximum = minimum + 1 end
         local decimals = tonumber(options.decimals) or 0
 
-        local frame = rowAdd(self, 40, true)
+        local frame = rowAdd(self, 40, true, options.name or "Slider")
 
         local label = new("TextLabel", {
             Size = UDim2.new(1, -60, 0, 16),
@@ -2374,7 +2430,7 @@ function Ui:New(options)
 
         refresh(options.options or options.content or {})
 
-        local frame = rowAdd(self, 52, true)
+        local frame = rowAdd(self, 52, true, options.name or "Dropdown")
 
         local label = new("TextLabel", {
             Size = UDim2.new(1, 0, 0, 16),
@@ -2555,7 +2611,7 @@ function Ui:New(options)
         local items = options.options or {}
         local chosen = {}
 
-        local frame = rowAdd(self, 52, true)
+        local frame = rowAdd(self, 52, true, options.name or "Multibox")
         new("TextLabel", {
             Size = UDim2.new(1, 0, 0, 16),
             BackgroundTransparency = 1,
@@ -2755,7 +2811,7 @@ function Ui:New(options)
         local listening = false
         local held = false
 
-        local frame = rowAdd(self, 26, true)
+        local frame = rowAdd(self, 26, true, options.name or "Keybind")
         local label = rowText(frame, options.name or "Keybind", 82)
 
         local button = new("TextButton", {
@@ -2904,7 +2960,7 @@ function Ui:New(options)
         local pointer = options.pointer
         local initial = options.default or Color3.fromRGB(255, 255, 255)
 
-        local frame = rowAdd(self, 24, true)
+        local frame = rowAdd(self, 24, true, options.name or "Color")
         local label = rowText(frame, options.name or "Color", 62)
 
         local swatch = new("TextButton", {
